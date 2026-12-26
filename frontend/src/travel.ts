@@ -14,7 +14,7 @@ interface Session {id:string; state:string; mode:string; lastStop:number; alert:
 interface Journey {session:Session|null; stops:string[]; live:boolean; trace:Trace|null}
 interface Presentation {image:string; token:string; expiresAt:string; serverTime:string; preview:boolean}
 
-function locate(){
+export function locate(){
   return new Promise<{lat:number;lon:number;accuracy:number;time:string}>((resolve,reject)=>{
     if(!navigator.geolocation){reject(new Error('Location is unavailable.'));return;}
     navigator.geolocation.getCurrentPosition(p=>resolve({

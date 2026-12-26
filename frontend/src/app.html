@@ -58,13 +58,19 @@
     </label>
     <button class="find" [disabled]="busy || !stations.length || from===to || !date || date<today || date>lastDay">{{busy?'Searching…':'Search trains →'}}</button>
   </form>
-  <dialog #picker aria-labelledby="chooser">
+  <dialog #picker aria-labelledby="chooser" (close)="resetLocation()">
     <div class="summary"><h2 id="chooser">{{picking==='from'?'Leaving from':'Going to'}}</h2>
       <button class="secondary" aria-label="Close" (click)="picker.close()">×</button></div>
     <input type="search" autocomplete="off" autofocus placeholder="City, station or code" aria-label="City, station or code" [(ngModel)]="query" (ngModelChange)="options.scrollTop=0" (keydown.enter)="matches.length && choose(matches[0].code,picker)">
+    <button class="secondary nearby" (click)="distances?resetLocation():nearby(picker)" [disabled]="locating">
+      {{locating?'Finding stations…':distances?'Sort by name':'Use my location once'}}
+    </button>
+    <small aria-live="polite">{{locationMessage||'Nearby search uses your location only on this device.'}}</small>
     <div class="choices" #options>
       @for(s of matches;track s.code){
-        <button (click)="choose(s.code,picker)">{{s.name}} <small>{{s.code}}</small></button>
+        <button (click)="choose(s.code,picker)">{{s.name}}
+          <small>{{s.code}} @if(distances){· {{distances.get(s.code)?.toFixed(1)}} km}</small>
+        </button>
       }@empty{<div class="notice">No match. Try a different city or station code. The other selected station is excluded.</div>}
     </div>
   </dialog>

@@ -80,6 +80,7 @@ const hold=(c,trip,list,expected=200,key)=>c('/bookings',request(trip,list),'POS
 const path=o=>'/bookings/'+o.order.id;
 const directory=await a('/stations');
 assert.ok(directory.length>=135);
+assert.ok(directory.every(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lon)));
 for(const [origin,destination] of [['NDLS','JP'],['JP','NDLS'],['SBC','MAS'],['HWH','PURI'],['CSMT','MAO']]){
   const regional=await search(origin,destination);
   assert.ok(regional.legs[0].available>0);

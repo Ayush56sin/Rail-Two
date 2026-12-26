@@ -15,7 +15,7 @@ class Catalog {
 
     Catalog(JdbcClient db) { this.db = db; }
 
-    record Station(String code, String name, int transferMin) {}
+    record Station(String code, String name, int transferMin, double lat, double lon) {}
     record Ride(long runId, String name, String product, String origin, String destination,
                 Instant departure, Instant arrival, String travelClass, long paise,
                 int board, int alight, long policyId, Integer available) {}
@@ -28,7 +28,7 @@ class Catalog {
 
     @GetMapping("/stations")
     List<Station> stations() {
-        return db.sql("SELECT code,name,transfer_min FROM station ORDER BY name").query(Station.class).list();
+        return db.sql("SELECT code,name,transfer_min,lat,lon FROM station ORDER BY name").query(Station.class).list();
     }
 
     @GetMapping("/trips")

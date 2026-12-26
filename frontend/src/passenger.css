@@ -49,7 +49,10 @@ dialog .summary{padding:0 0 8px}
 .choices{height:min(47dvh,420px);overflow:auto;overscroll-behavior:contain;margin-top:15px}
 .choices button{background:white;color:#242325;display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;gap:12px;padding-inline:12px}
 .choices button:hover:not(:disabled){background:#fff1ea;color:#a4380c}
-.choices small{background:#f5f4f1;border-radius:8px;padding:5px 10px}
+.choices small{background:#f5f4f1;border-radius:8px;padding:5px 10px;white-space:nowrap}
+.nearby{display:block;margin:12px 0 6px;width:100%}
+dialog>small{display:block;color:#655d56;font-size:12px}
+dialog .choices{height:clamp(100px,calc(90dvh - 255px),420px)}
 .filters label{white-space:nowrap}
 .filters input{accent-color:#cf420e}
 .line small,.panel p{color:#aa390f}

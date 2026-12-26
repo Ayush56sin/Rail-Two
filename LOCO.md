@@ -27,6 +27,8 @@ Only run the demo on loopback with fictional details. Do not distribute the demo
 
 ### Try the location and ticket features
 
+Open From or To and choose **Use my location once**. The picker sorts the station directory on your device using approximate straight-line distances. It excludes the other endpoint. Closing the picker clears the distances. Manual search works without location permission. The separate checkout and Journey Guardian checks below send location samples to the demo server when requested.
+
 1. Pick an itinerary with an unreserved leg. During checkout try Inside station, At the boundary, Weak GPS and Outside station. Use my location once requests a single browser fix. The station check is optional, even when the signal is poor.
 2. Confirm a simulated payment, then open Show dynamic QR on either leg. The code rotates every 30 seconds while visible. Test verification consumes one code without recording an inspection. Get fresh code creates a replacement.
 3. Open Journey Guardian and choose Rehearse journey. The first sample represents the boarding station. Simulate deviation to see a warning, then advance to the next station until arrival. The rehearsal leaves the paid ticket intact.
@@ -72,10 +74,10 @@ Open [the planner](http://127.0.0.1:8080/). Stop with Ctrl+C. The launcher start
 
 Set LOCO_DB_URL (JDBC PostgreSQL URL), LOCO_DB_USER and LOCO_DB_PASSWORD for an empty dedicated database. For the demo, set LOCO_DATA_KEY to a persistent random secret of at least 32 characters and optionally set LOCO_OPERATOR_CODE to a separate random secret for dashboard access. Run java -jar backend/target/loco-0.1.0.jar --spring.profiles.active=demo and npm start in frontend separately. The Angular dev server proxies /api to 127.0.0.1:8080. Keep demo and non-demo databases separate. The default profile applies the core migrations without the demo fixtures.
 
-- GET /api/v1/stations returns code, name and minimum change minutes.
+- GET /api/v1/stations returns code, name, minimum change minutes and approximate latitude and longitude for the station picker.
 - GET /api/v1/trips?from=BVI&to=PUNE&date=YYYY-MM-DD returns options with legs, total paise and elapsed minutes. Use a seeded date in India. No match returns an empty array. Invalid stations, dates or equal endpoints return 400.
 - Run mvn -f backend/pom.xml test for route and research cases. In a disposable seeded database, execute backend/tests/constraints.sql between BEGIN and ROLLBACK with psql -v ON_ERROR_STOP=1. The fixture expects untouched R01 seats.
-- In frontend run npm run build then npx cap add android once on a fresh clone. Run npm run android for subsequent web builds and sync. Native output is generated under frontend/android and ignored. Android Studio, Android SDK and a device-accessible API origin with restricted CORS or same-origin hosting still need configuration for the Android client. Relative /api URLs currently target the web host.
+- In `frontend/`, run `npm ci` followed by `npm run android`. This builds Angular, creates the Capacitor project on first use and syncs the web assets on every run. Native output is generated under `frontend/android/` and ignored. This command does not compile an APK. Android Studio, Android SDK and a device-accessible API origin with restricted CORS or same-origin hosting still need configuration for the Android client. Relative /api URLs currently target the web host.
 
 ## Implementation order
 

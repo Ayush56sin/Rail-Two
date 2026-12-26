@@ -5,7 +5,7 @@
   "scripts": {
     "start": "ng serve --proxy-config proxy.json",
     "build": "ng build",
-    "android": "npm run build && cap sync android"
+    "android": "npm run build && node scripts/android.mjs"
   },
   "dependencies": {
     "@angular/common": "~19.2.0",

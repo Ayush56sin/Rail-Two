@@ -2,12 +2,13 @@ import {Component, inject} from '@angular/core';
 import {bootstrapApplication} from '@angular/platform-browser';
 import {HttpClient, HttpErrorResponse, provideHttpClient} from '@angular/common/http';
 import {FormsModule} from '@angular/forms';
-import {StationCheck,TicketTools,Inspector} from './travel';
+import {StationCheck,TicketTools,Inspector,locate} from './travel';
+import {stationDistances} from './nearby';
 import {Admin,Assistant,Lab,Answer} from './intelligence';
 import {DatePipe, CurrencyPipe} from '@angular/common';
 import {Subscription, firstValueFrom} from 'rxjs';
 
-interface Station { code:string; name:string }
+interface Station { code:string; name:string; lat:number; lon:number }
 interface Ride {
   runId:number; board:number; alight:number; available:number|null; paise:number;
   name:string; product:string; origin:string; destination:string;
@@ -52,16 +53,44 @@ class App {
     ERS:'cochin',MAJN:'mangalore',CLT:'calicut',BRC:'baroda',MYS:'mysore',BGM:'belgaum'
   };
   picking:'from'|'to'='from';
+  distances?:Map<string,number>;
+  locating=false;
+  locationMessage='';
+  private locationRequest=0;
+  resetLocation(){
+    this.locationRequest++;
+    this.distances=undefined;
+    this.locating=false;
+    this.locationMessage='';
+  }
+  async nearby(dialog:HTMLDialogElement){
+    this.resetLocation();
+    const request=this.locationRequest;
+    this.locating=true;
+    try{
+      const fix=await locate();
+      if(request!==this.locationRequest||!dialog.open)return;
+      this.distances=stationDistances(this.stations,fix);
+      this.query='';
+      dialog.querySelector('.choices')?.scrollTo(0,0);
+      this.locationMessage='Closest first · Approximate straight-line distances';
+    }catch{
+      if(request===this.locationRequest)this.locationMessage='Location unavailable. Search by city or station code.';
+    }finally{
+      if(request===this.locationRequest)this.locating=false;
+    }
+  }
   query='';
   get matches(){
     const q=this.query.trim().toLowerCase();
     const rank=(s:Station)=>s.code.toLowerCase()===q?0:s.name.toLowerCase().startsWith(q)?1:2;
     return this.stations.filter(s=>s.code!==(this.picking==='from'?this.to:this.from)
       && (s.name+' '+s.code+' '+(this.aliases[s.code]||'')).toLowerCase().includes(q))
-      .sort((a,b)=>rank(a)-rank(b));
+      .sort((a,b)=>rank(a)-rank(b) || (this.distances?.get(a.code)??0)-(this.distances?.get(b.code)??0));
   }
   station(code:string){return this.stations.find(s=>s.code===code)?.name||code;}
   pick(side:'from'|'to',dialog:HTMLDialogElement){
+    this.resetLocation();
     this.picking=side;this.query='';dialog.showModal();
     dialog.querySelector('input')?.focus();
     dialog.querySelector('.choices')?.scrollTo(0,0);
