@@ -1,0 +1,59 @@
+<div class="ticket-tools">
+  <div class="actions">
+    <button (click)="toggleQr()" [disabled]="rotating">{{visible?'Hide code':'Show dynamic QR'}}</button>
+    <button class="secondary" (click)="open()" [disabled]="busy||tracking">Journey Guardian</button>
+  </div>
+  @if(visible){
+    <div class="qr">
+      @if(qr;as item){
+        <p>{{item.preview?'PREVIEW · BEFORE DEPARTURE':'SIMULATED TICKET'}}</p>
+        <img [src]="item.image" alt="Single-use LOCO ticket QR code">
+        <b>New code in {{seconds}}s</b>
+        <small>Opening a new code replaces the previous one. Never share a screenshot.</small>
+        <button class="secondary" [disabled]="rotating" (click)="test()">Test verification</button>
+      }
+      @if(rotating){<small>Contacting ticket server…</small>}
+      @if(qrMessage){<div aria-live="polite">{{qrMessage}}</div>}
+      @if(!qr&&!rotating){<button class="secondary" (click)="refresh()">Get fresh code</button>}
+    </div>
+  }
+  @if(error){<div role="alert">{{error}}</div>}
+  @if(view;as v){
+    <div class="guardian">
+      <p>JOURNEY GUARDIAN</p>
+      @if(v.session;as s){
+        <h2>{{s.mode==='DEMO'?'Rehearsal':'Live journey'}} · {{s.state.replaceAll('_',' ').toLowerCase()}}</h2>
+        @if(s.lastStop<v.stops.length){<b>Next · {{v.stops[s.lastStop]}}</b>}
+        @if(s.alert){<div class="notice" role="status">{{s.alert}}</div>}
+        <ol>
+          @for(stop of v.stops;track $index){
+            <li [class.visited]="$index<s.lastStop">{{stop}} @if($index<s.lastStop){✓}</li>
+          }
+        </ol>
+        @if(s.state!=='ARRIVED'){
+          <div class="actions">
+            @if(s.mode==='DEMO'){
+              <button [disabled]="busy" (click)="step()">Next station</button>
+              <button class="secondary" [disabled]="busy" (click)="step(true)">Simulate deviation</button>
+            }@else{
+              @if(tracking){<button class="secondary" (click)="pause()">Pause GPS</button>}
+              @else{<button [disabled]="busy" (click)="step()">Resume with GPS</button>}
+            }
+            <button class="secondary" (click)="stop()">{{s.mode==='DEMO'?'End rehearsal':'Stop and erase location'}}</button>
+          </div>
+        }@else{<button class="secondary" (click)="open()">Return to journey options</button>}
+        <trace-card [value]="v.trace"/>
+      }@else{
+        <h2>{{v.stops.join(' → ')}}</h2>
+        <small>Rehearse with synthetic station readings at any time. This leaves the ticket unchanged.</small>
+        @if(v.live){
+          <small>Live GPS sends readings every 5–45 seconds while this view is open. Only the latest encrypted reading is kept for up to 15 minutes. Stop to erase it immediately. Anonymous scores are kept for 30 days.</small>
+        }@else{<small>Live GPS is available during the scheduled journey.</small>}
+        <div class="actions">
+          <button [disabled]="busy" (click)="start(true)">Rehearse journey</button>
+          @if(v.live){<button [disabled]="busy" (click)="start(false)">Allow GPS &amp; start</button>}
+        </div>
+      }
+    </div>
+  }
+</div>

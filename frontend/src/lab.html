@@ -1,0 +1,60 @@
+<div class="workhead">
+  <p>RESEARCH · SYNTHETIC DATA</p><h1>AI Security Lab</h1>
+  <div>Explore how booking activity affects the model. Changes here apply only to this simulation.</div>
+</div>
+@if(error){<div role="alert">{{error}}</div>}
+<div class="workspace">
+  <div class="panel">
+    <p>01 / SIMULATE</p><h2>Booking activity</h2>
+    <div class="actions suggestions">
+      @for(s of samples;track s.name){<button class="secondary" (click)="sample(s.values)">{{s.name}}</button>}
+    </div>
+    @for(field of inputs;track field.key){
+      <label class="slider">{{field.label}}<output>{{features[field.key]}}</output>
+        <input type="range" [min]="field.min" [max]="field.max" step="1" [(ngModel)]="features[field.key]" (ngModelChange)="evaluate()">
+      </label>
+    }
+    <label class="slider">Review threshold<output>{{threshold}}%</output>
+      <input type="range" min="1" max="99" [(ngModel)]="threshold" (ngModelChange)="evaluate()">
+    </label>
+    @if(result;as r){
+      <button class="secondary" (click)="threshold=0;evaluate()">Reset to active threshold · {{r.report.activeThreshold|percent}}</button>
+    }
+  </div>
+  @if(result;as r){
+    <div class="panel">
+      <p>02 / EXPLAIN</p><h2>Fraud risk score</h2>
+      <div class="score" aria-live="polite">
+        <strong>{{r.prediction.score|percent:'1.1-1'}}</strong>
+        <span class="badge" [class.warn]="r.prediction.action==='REVIEW'">{{r.prediction.action}}</span>
+      </div>
+      <div class="risk"><div [style.width.%]="r.prediction.score*100"></div><i [style.left.%]="threshold"></i></div>
+      <small>Advisory threshold {{r.report.threshold|percent}}. Bookings stay available.</small>
+      <h3>What influenced the score?</h3>
+      @for(f of r.prediction.factors;track f.name){
+        <div class="factor">{{f.name}}<strong>{{f.contribution>0?'+':''}}{{f.contribution|number:'1.2-2'}}</strong></div>
+      }
+      <small>Each value is a contribution to log odds before the intercept. A positive value raises risk.</small>
+    </div>
+  }
+</div>
+@if(result?.report;as r){
+  <div class="panel">
+    <p>03 / EVALUATE · {{r.version}}</p>
+    <h2>Held-out synthetic benchmark</h2>
+    <div>Logistic regression · {{r.training|number}} training · {{r.validation|number}} validation · {{r.testing|number}} test examples · ROC-AUC {{r.auc|number:'1.3-3'}}</div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Method</th><th>Precision</th><th>Recall</th><th>F1</th><th>False alarm rate</th></tr></thead>
+      <tbody>
+        @for(m of [r.model,r.baseline];track $index){
+          <tr><td>{{$first?'ML model':'Fixed rules'}}</td><td>{{m.precision|percent:'1.1-1'}}</td><td>{{m.recall|percent:'1.1-1'}}</td><td>{{m.f1|number:'1.3-3'}}</td><td>{{m.falseAlarm|percent:'1.1-1'}}</td></tr>
+        }
+      </tbody>
+    </table></div>
+    <div class="tiles">
+      <div>Correct alerts<b>{{r.model.tp}}</b></div><div>False alarms<b>{{r.model.fp}}</b></div>
+      <div>Missed cases<b>{{r.model.fn}}</b></div><div>Correct allowances<b>{{r.model.tn}}</b></div>
+    </div>
+    <small>Rules flag six or more bookings or three or more declines. Simulated outcomes do not establish real-world performance.</small>
+  </div>
+}

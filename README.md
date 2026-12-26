@@ -1,17 +1,18 @@
-# railway_station_finder
+# LOCO railway ticketing
 
-A new Flutter project.
+LOCO is a local railway booking simulator built with Spring Boot, Angular and PostgreSQL. Explore 135 stations across India, compare direct and connecting journeys, hold seats and try a simulated payment or refund.
 
-## Getting Started
+**Use fictional passenger details.** Schedules, fares, payments and QR tickets are simulated. Tickets cannot be used for travel.
 
-This project is a starting point for a Flutter application.
+## Try it locally
 
-A few resources to get you started if this is your first Flutter project:
+Follow the [Windows quick start](LOCO.md#windows-quick-start) to build the app and launch the dedicated database. Try New Delhi to Jaipur for a direct journey or Borivali to Pune via Dadar for a connection.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Explore the project
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- [Passenger app and setup](LOCO.md) covers profiles, bookings, Android setup and release requirements.
+- [Travel tools](docs/travel.md) covers S2 geofencing, LOCO-TRACE, dynamic QR and Journey Guardian.
+- [Operations](docs/operations.md) covers LOCO Assist, synthetic fraud detection, the security lab and operator dashboard.
+- [Requirements](docs/SRS.md), [architecture](docs/architecture.md), [database](docs/database.md) and [algorithms](docs/algorithms.md) explain the design.
+
+The Spring Boot API lives in `backend/` and the Angular and Capacitor client in `frontend/`. The original Flutter station finder remains at the repository root.

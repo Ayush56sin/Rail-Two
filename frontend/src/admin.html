@@ -1,0 +1,81 @@
+<div class="workhead">
+  <p>RAILWAY OPERATIONS · LOCAL DEMO</p>
+  <h1>Administrator dashboard</h1>
+  <div>Monitor sales, review unusual activity and manage daily departures.</div>
+</div>
+@if(error){<div role="alert">{{error}}</div>}
+@if(notice){<div class="notice" role="status">{{notice}}</div>}
+@if(board;as b){
+  <div class="bar">
+    <h2>Network totals · all dates</h2>
+    <button class="secondary" [disabled]="busy" (click)="refresh()">Refresh data</button>
+  </div>
+  <div class="tiles">
+    <div>Net simulated sales<b>{{(b.summary.gross-b.summary.refunded)/100|currency:'INR':'symbol':'1.0-2'}}</b>
+      <small>{{b.summary.refunded/100|currency:'INR'}} refunded</small></div>
+    <div>Paid orders<b>{{b.summary.paid}}</b><small>{{b.summary.orders}} orders · {{b.summary.held}} held</small></div>
+    <div>Passenger accounts<b>{{b.summary.riders}}</b><small>{{b.summary.stations}} stations</small></div>
+    <div>Live journeys<b>{{b.summary.activeJourneys}}</b><small>Excludes rehearsals</small></div>
+  </div>
+  <div class="panel">
+    <div class="bar">
+      <div><p>INVENTORY</p><h2>Services by departure date</h2></div>
+      <label class="datebox">Service date<input type="date" [(ngModel)]="day" [disabled]="busy" (change)="refresh()"></label>
+    </div>
+    <small>IST · Sales controls affect new bookings. Existing holds and tickets remain valid.</small>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Service</th><th>Route</th><th>Departure</th><th>Confirmed</th><th>Held</th><th>Sales</th><th>Action</th></tr></thead>
+      <tbody>
+        @for(t of b.trains;track t.id){
+          <tr><td>{{t.name}}<small>{{t.service}} · {{t.line}}</small></td><td>{{t.origin}} → {{t.destination}}</td>
+          <td>{{t.departure|date:'HH:mm':'+0530'}}</td><td>{{t.confirmed}}</td><td>{{t.held}}</td>
+          <td><span class="badge" [class.warn]="t.status!=='OPEN'">{{t.status}}</span></td>
+          <td><button class="secondary" [disabled]="busy||t.status==='CANCELLED'||departed(t)||day!==b.date"
+            (click)="sales(t)">{{t.status==='OPEN'?'Pause sales':'Resume sales'}}</button></td></tr>
+        }@empty {<tr><td colspan="7">No departures for this date.</td></tr>}
+      </tbody>
+    </table></div>
+  </div>
+  <div class="panel">
+    <p>ADVISORY MONITORING · 30 DAYS</p><h2>Fraud review</h2>
+    <div class="tiles">
+      <div>ML scores<b>{{b.signals.scored}}</b></div>
+      <div>Flagged orders<b>{{b.signals.flagged}}</b></div>
+      <div>Unresolved<b>{{b.signals.pending}}</b></div>
+      <div>TRACE alerts<b>{{b.signals.traceWarnings}} / {{b.signals.traceChecks}}</b></div>
+    </div>
+    <small>Includes simulated activity. Mean model execution {{b.signals.averageMicros|number:'1.1-1'}} µs. A flag is a request for review, not a confirmed incident.</small>
+    @for(c of b.cases;track c.id){
+      <div class="summary case">
+        <div><b>{{c.risk|percent:'1.0-1'}} · {{c.reason}}</b>
+          <small>{{c.id.slice(0,8)}} · {{c.createdAt|date:'d MMM y, HH:mm':'+0530'}} IST</small>
+        </div>
+        <div class="actions">
+          <button class="secondary" [disabled]="busy" (click)="resolve(c,'DISMISSED')">Dismiss</button>
+          <button [disabled]="busy" (click)="resolve(c,'INVESTIGATED')">Mark investigated</button>
+        </div>
+      </div>
+    }@empty{<div class="notice">No open review cases.</div>}
+  </div>
+  <div class="panel">
+    <p>AUDIT LOG</p><h2>Latest operator actions</h2>
+    @for(c of b.changes;track $index){
+      <div class="case">
+        <strong>{{c.entity}} · {{c.action}}</strong> · {{c.reason}}
+        <small>{{c.ref}} · {{c.createdAt|date:'d MMM y, HH:mm':'+0530'}} IST</small>
+      </div>
+    }@empty{<small>Service changes and review outcomes will appear here.</small>}
+  </div>
+}
+@if(selected;as s){
+  <div class="shade">
+    <div class="panel narrow" role="dialog" aria-modal="true" aria-labelledby="change-label">
+      <h2 id="change-label">{{s.label}}</h2>
+      <label>Reason for the audit log<input [(ngModel)]="reason" maxlength="160" placeholder="Use a brief, non-personal reason"></label>
+      <div class="actions">
+        <button [disabled]="busy||!reason.trim()" (click)="confirm()">Confirm change</button>
+        <button class="secondary" [disabled]="busy" (click)="selected=undefined">Cancel</button>
+      </div>
+    </div>
+  </div>
+}

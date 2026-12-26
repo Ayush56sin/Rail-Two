@@ -43,3 +43,19 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# LOCO development
+/.local/
+/backend/target/
+/frontend/node_modules/
+/frontend/dist/
+/frontend/.angular/
+/frontend/android/
+.env
+.env.*
+!.env.example
+operator-code.txt
+data-key
+*.jks
+*.keystore
+local.properties

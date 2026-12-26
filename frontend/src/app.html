@@ -1,0 +1,276 @@
+<header>
+  <button class="brand" (click)="go(operator?'admin':'search')" aria-label="LOCO home">
+    <svg width="34" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+      <rect x="3" y="1" width="30" height="30" rx="10" fill="#ee571f"/>
+      <rect x="9" y="7" width="18" height="10" rx="3" fill="white"/>
+      <path d="M12 29l-5 6m17-6 5 6M12 32h12" stroke="#ee571f" stroke-width="3"/>
+      <circle cx="12" cy="23" r="2" fill="white"/><circle cx="24" cy="23" r="2" fill="white"/>
+    </svg>LOCO
+  </button>
+  <nav aria-label="Main">
+    @if(operator){
+      <button [disabled]="working" (click)="go('admin')">Dashboard</button>
+    }@else{
+      <button [class.here]="page==='search'" [disabled]="working" (click)="go('search')">Find trains</button>
+      <button [class.here]="page==='history'||page==='receipt'" [disabled]="working" (click)="myTrips()">My bookings</button>
+      <button [class.here]="page==='assist'" [disabled]="working" (click)="go('assist')">LOCO Assist</button>
+    }
+  </nav>
+  <div class="account">
+    @if(signedIn&&!operator){<button class="secondary" [disabled]="working" (click)="go('profiles')">Passengers</button>}
+    <button [disabled]="working" (click)="signedIn?logout():go('login')">{{signedIn?'Sign out':'Sign in'}}</button>
+  </div>
+</header>
+<main>
+  @if(error){<div role="alert">{{error}}</div>}
+  @if(page==='lab'){<security-lab/>}
+  @if(page==='assist'){<loco-assist (navigate)="follow($event)"/>}
+  @if(page==='admin'&&operator){<rail-admin/>}
+  @if(page==='staff'){
+    <div class="panel narrow">
+      <p>RAILWAY OPERATIONS</p><h2>Operator sign-in</h2>
+      <small>Use the local operator-code.txt file in the database directory shown by Start-Loco. The code changes at each launch.</small>
+      <form class="stack" (ngSubmit)="enterStaff()">
+        <label>Operator code<input type="password" autocomplete="off" name="staffCode" [(ngModel)]="staffCode" required maxlength="100"></label>
+        <button [disabled]="working||!staffCode.trim()">Open dashboard</button>
+      </form>
+    </div>
+  }
+  @if(page==='search'){
+  <section class="hero">
+    <div>INDIA BY RAIL</div>
+    <h1>Where to next?</h1>
+    <small>Explore {{stations.length||'…'}} stations across India</small>
+  </section>
+  <form class="planner" (ngSubmit)="search()">
+    <button type="button" class="pick" (click)="pick('from',picker)">
+      <small>From</small><b>{{station(from)}}</b>{{from}}
+    </button>
+    <button class="swap" type="button" (click)="swap()" aria-label="Swap stations">⇄</button>
+    <button type="button" class="pick" (click)="pick('to',picker)">
+      <small>To</small><b>{{station(to)}}</b>{{to}}
+    </button>
+    <label class="when">Travel date
+      <input type="date" required [min]="today" [max]="lastDay" name="date" [(ngModel)]="date" (ngModelChange)="clear()">
+      <span>
+        @for(day of [today,tomorrow];track day){<button type="button" [class.here]="day===date" (click)="date=day;clear()">{{day===today?'Today':'Tomorrow'}}</button>}
+      </span>
+    </label>
+    <button class="find" [disabled]="busy || !stations.length || from===to || !date || date<today || date>lastDay">{{busy?'Searching…':'Search trains →'}}</button>
+  </form>
+  <dialog #picker aria-labelledby="chooser">
+    <div class="summary"><h2 id="chooser">{{picking==='from'?'Leaving from':'Going to'}}</h2>
+      <button class="secondary" aria-label="Close" (click)="picker.close()">×</button></div>
+    <input type="search" autocomplete="off" autofocus placeholder="City, station or code" aria-label="City, station or code" [(ngModel)]="query" (ngModelChange)="options.scrollTop=0" (keydown.enter)="matches.length && choose(matches[0].code,picker)">
+    <div class="choices" #options>
+      @for(s of matches;track s.code){
+        <button (click)="choose(s.code,picker)">{{s.name}} <small>{{s.code}}</small></button>
+      }@empty{<div class="notice">No match. Try a different city or station code. The other selected station is excluded.</div>}
+    </div>
+  </dialog>
+  <aside>Demo only · Sample trains and fares · Tickets are not valid for travel</aside>
+  @if(searched||!stations.length){
+    <div class="bar" id="results">
+      <h2 aria-live="polite">{{direct?visibleTrips.length+' direct options':status}}</h2>
+      @if(trips.length){
+        <div class="filters">
+          <label><input type="checkbox" [(ngModel)]="direct"> Direct only</label>
+          <select aria-label="Sort journeys" [(ngModel)]="sortedBy" (ngModelChange)="sort()">
+            <option value="duration">Shortest first</option><option value="price">Lowest fare</option>
+          </select>
+        </div>
+      }
+      @if(!stations.length){<button (click)="load()">Retry</button>}
+    </div>
+    @if(direct&&!visibleTrips.length){<button class="secondary" (click)="direct=false">Show routes with a change</button>}
+  }
+  @if(!busy && stations.length && !trips.length){
+    <h2 class="popular">Popular routes</h2>
+    <div class="routes">
+      @for(pair of popular;track pair;let idx=$index){
+        <button (click)="quick(pair)">
+          <small>{{pair[0]}} → {{pair[1]}}</small>
+          <b>{{pair[2]}} <span>→</span> {{pair[3]}}</b>
+          <svg viewBox="0 0 220 54" aria-hidden="true">
+            <path d="M0 51Q43 20 110 42T220 23V54H0Z" fill="currentColor" opacity=".12"/>
+            <circle cx="170" cy="25" r="22" fill="currentColor" opacity=".22"/>
+            <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+              @switch(idx){
+                @case(0){<path d="M0 46H220M35 46V28Q96 49 159 19V46M35 27V9L41 46M159 19V3L166 46M35 10L0 41M159 4Q97 48 35 10M159 4L215 46M58 21V45M79 25V46M101 24V46M125 20V46M141 13V46"/>}
+                @case(1){<path d="M0 48H220M56 48V33H76V21H93V14L108 3L123 14V21H140V33H160V48M76 48V33M93 48V21H123V48M140 48V33M101 48V35Q108 20 115 35V48M60 32V22L66 16L72 22V32M144 32V22L150 16L156 22V32"/>}
+                @case(2){<path d="M0 48H220M44 48V19H63V48M69 48V31H85V48M91 48V13H95V6H108V13H112V48M118 48V23H140V48M149 48V15L172 6V48M51 25V39M56 25V39M99 16V41M104 16V41M155 21V39M162 18V39"/>}
+                @default{<path d="M0 48H220M10 46Q104 -25 210 46M10 46Q104 -4 210 46M41 46V28M61 46V21M81 46V13M101 46V12M121 46V14M141 46V18M161 46V24M181 46V31"/>}
+              }
+            </g>
+          </svg>
+        </button>
+      }
+    </div>
+  }
+  @for(t of visibleTrips; track t){
+    <article>
+      <div class="legs">
+        @for(r of t.legs; track r; let first=$first){
+          @if(!first){<div class="change">Change at {{r.origin}}</div>}
+          <div class="ride">
+            <div><b>{{r.departure|date:'HH:mm':'+0530'}}</b> {{r.origin}}</div>
+            <div class="line">{{r.name}}<small>{{r.product}} · {{r.travelClass}}</small></div>
+            <div><b>{{r.arrival|date:'HH:mm':'+0530'}}</b> {{r.destination}}</div>
+          </div>
+        }
+      </div>
+      <div class="fare">
+        <b>{{t.paise/100 | currency:'INR':'symbol':'1.0-2'}}</b>
+        {{duration(t.minutes)}} · {{t.legs.length===1?'Direct':'1 change'}}
+        <small>{{capacity(t)>1000?'Unreserved':capacity(t)+' seats available'}}</small>
+        <button [disabled]="working||!capacity(t)" (click)="start(t)">{{capacity(t)?'Book journey →':'Sold out'}}</button>
+      </div>
+    </article>
+  }
+  } @else {
+    <aside>Simulation only · Use fictional passenger details · Not valid for travel</aside>
+  }
+
+  @if(page==='inspection'){<loco-inspector/>}
+  @if(page==='login'){
+    <div class="panel narrow">
+      <p>LOCO ACCOUNT</p><h2>Sign in or register</h2>
+      <div>For a new number, choose a password. Returning travellers use their existing password.</div>
+      <form class="stack" (ngSubmit)="login()" #auth="ngForm">
+        <label>Mobile number (+91)
+          <input type="tel" autocomplete="tel-national" placeholder="10-digit demo number" name="phone" [(ngModel)]="phone" [readonly]="!!otp" required pattern="[6-9][0-9]{9}" maxlength="10">
+        </label>
+        <label>Password
+          <input type="password" name="password" [(ngModel)]="password" placeholder="At least 8 characters" minlength="8" maxlength="100" required autocomplete="current-password">
+        </label>
+        @if(otp){
+          <div class="notice">Demo code <strong>{{otp.demoCode}}</strong> · Valid for 5 minutes. No SMS is sent.</div>
+          <label>One-time code<input type="text" inputmode="numeric" name="code" required pattern="[0-9]{6}" [(ngModel)]="code" maxlength="6" autocomplete="one-time-code"></label>
+          <button type="button" class="secondary" [disabled]="working" (click)="otp=undefined;code='';error=''">Request a new code or change number</button>
+        }
+        <button [disabled]="working||auth.invalid">{{otp?'Verify and continue':'Get demo code'}}</button>
+      </form>
+    </div>
+  }
+  @if(page==='checkout'||page==='profiles'){
+    <div class="bar">
+      <h2>{{page==='checkout'?'Who is travelling?':'Saved passengers'}}</h2>
+      @if(!editing){<button (click)="edit()" [disabled]="working">+ Add passenger</button>}
+    </div>
+    @if(page==='checkout' && chosen;as t){
+      <div class="panel">
+        <p>{{date | date:'EEE, d MMM y'}}</p>
+        @for(r of t.legs;track r){
+          <div class="summary"><b>{{r.origin}} → {{r.destination}}</b> {{r.name}} · {{r.travelClass}} · {{r.departure|date:'HH:mm':'+0530'}} IST
+            <strong>₹{{r.paise/100}}</strong></div>
+        }
+        <small>Select up to six passengers. Demo fares are the same for all ages. Unreserved legs have no seat assignment.</small>
+      </div>
+      @for(r of t.legs;track r){
+        @if(r.product==='UNRESERVED'){<station-check [station]="r.origin"/>}
+      }
+    }
+    @for(p of people;track p.id){
+      <article class="person">
+        <label>
+          @if(page==='checkout'){
+            <input type="checkbox" [checked]="selected.includes(p.id)" [disabled]="working||(!selected.includes(p.id)&&selected.length>=6)" (change)="toggle(selected,p.id)">
+          }
+          <span>{{p.profile.name}}<small>Age {{p.profile.age}} · {{p.profile.preference}} · {{p.profile.assistance||'No assistance requested'}}</small></span>
+        </label>
+        <div>
+          <button class="secondary" (click)="edit(p)" [disabled]="working">Edit</button>
+          <button class="secondary" (click)="remove(p)" [disabled]="working">Remove</button>
+        </div>
+      </article>
+    }
+    @if(editing){
+      <div class="panel">
+        <h2>{{editId?'Edit passenger':'Add passenger'}}</h2>
+        <form class="grid" (ngSubmit)="save()" #rider="ngForm">
+          <label>Full name<input name="name" [(ngModel)]="profile.name" required maxlength="70"></label>
+          <label>Age<input type="number" name="age" [(ngModel)]="profile.age" required min="1" max="120" step="1"></label>
+          <label>Seat preference<select name="preference" [(ngModel)]="profile.preference"><option value="ANY">Any seat</option><option value="WINDOW">Window</option><option value="AISLE">Aisle</option></select></label>
+          <label>Assistance request (optional)<input name="assistance" [(ngModel)]="profile.assistance" maxlength="160"></label>
+          <button [disabled]="working||rider.invalid||!profile.name.trim()||profile.age%1!==0">Save passenger</button>
+          <button type="button" class="secondary" [disabled]="working" (click)="editing=false">Cancel</button>
+        </form>
+      </div>
+    }
+    @if(page==='checkout' && chosen;as t){
+      <div class="panel summary">
+        <div>{{selected.length}} selected · ₹{{t.paise/100}} each<b>Total ₹{{t.paise*selected.length/100}}</b></div>
+        <button [disabled]="working||editing||!selected.length||selected.length>capacity(t)" (click)="hold()">Hold seats &amp; review →</button>
+        @if(selected.length>capacity(t)){<small>Only {{capacity(t)}} seats available.</small>}
+      </div>
+    }
+  }
+  @if(page==='history'){
+    <h1>My bookings</h1>
+    @for(b of bookings;track b.order.id){
+      <article>
+        <div><span class="badge">{{state(b.order.state)}}</span>
+          <b>{{b.legs[0].ride.origin}} → {{b.legs[b.legs.length-1].ride.destination}}</b>
+          {{b.legs[0].ride.departure|date:'d MMM y, HH:mm':'+0530'}} IST · ₹{{b.order.total/100}}</div>
+        <button [disabled]="working" (click)="open(b)">{{b.order.state==='HELD'?'Resume checkout':'View booking'}}</button>
+      </article>
+    } @empty { @if(!working){<div class="panel">No bookings yet. <button (click)="go('search')">Find trains</button></div>} }
+  }
+  @if(page==='receipt' && current;as b){
+    <div class="bar"><h1>{{b.order.state==='HELD'?'Review & pay':'Booking details'}}</h1><span class="badge">{{state(b.order.state)}}</span></div>
+    <small>Booking {{b.order.id}}</small>
+    @if(b.order.state==='HELD'){
+      <div class="notice">Your fare is held for <strong>{{countdown}}</strong>. Payment is simulated. No money will be collected.</div>
+    }
+    @if(b.order.state==='FAILED'||b.order.state==='EXPIRED'){
+      <div class="notice">The hold was released. No payment was taken. <button (click)="go('search')">Search again</button></div>
+    }
+    @for(l of b.legs;track l){
+      <div class="panel ticket">
+        <div class="stub"><p>{{l.ride.product}} · {{l.ride.travelClass}} · {{l.ride.name}}</p>
+        <h2>{{l.ride.origin}} <em>⟶</em> {{l.ride.destination}}</h2>
+        {{l.ride.departure | date:'EEE, d MMM y · HH:mm':'+0530'}} – {{l.ride.arrival | date:'HH:mm':'+0530'}} IST</div>
+        @if(l.pnr){<b>PNR {{l.pnr}}</b>}
+        @if(l.ticket){<small>Ticket {{l.ticket}}</small>}
+        @for(r of l.riders;track r.id){
+          <label class="rider">
+            @if(cancelling&&r.state==='CONFIRMED'&&future(l)){
+              <input type="checkbox" [checked]="removeIds.includes(r.id)" (change)="toggle(removeIds,r.id)" [disabled]="working">
+            }
+            {{r.name}} · {{r.state==='CANCELLED'?'Cancelled':(r.seat||'Unreserved')}} · ₹{{l.ride.paise/100}}
+          </label>
+        }
+        @if(l.ticket && active(l) && !cancelling){
+          <ticket-tools [ticket]="l.ticket" [run]="l.ride.runId" [travelClass]="l.ride.travelClass"/>
+        }
+      </div>
+    }
+    <div class="panel">
+      <div class="summary"><b>Order total</b><b>₹{{b.order.total/100}}</b></div>
+      @if(b.order.refunded){<div class="summary">Refunded in simulation <b>₹{{b.order.refunded/100}}</b></div>}
+      <div class="actions">
+        @if(b.order.state==='HELD'){
+          <button (click)="pay(true)" [disabled]="working||!seconds">Simulate payment · ₹{{b.order.total/100}}</button>
+          <button class="secondary" (click)="pay(false)" [disabled]="working">Simulate decline</button>
+          <button class="secondary" (click)="cancel()" [disabled]="working">Release hold</button>
+        } @else if(cancelling){
+          <div>Select passengers on each future leg above. Eligible fares are fully refunded.</div>
+          <button [disabled]="working||!removeIds.length" (click)="cancel()">Confirm cancellation · ₹{{refund/100}} refund</button>
+          <button class="secondary" (click)="cancelling=false;removeIds=[]" [disabled]="working">Keep booking</button>
+        } @else {
+          @if(b.order.state==='CONFIRMED'||b.order.state==='PART_CANCELLED'){
+            <button class="secondary" [disabled]="working" (click)="cancelling=true">Cancel passengers</button>
+          }
+          <button (click)="print()">Print receipt</button>
+          <button class="secondary" (click)="go('history')">My bookings</button>
+        }
+      </div>
+    </div>
+  }
+  <footer>
+    <small>LOCO · Railway simulator</small>
+    <button [disabled]="working" (click)="go('lab')">AI Security Lab</button>
+    @if(!signedIn){<button [disabled]="working" (click)="go('staff')">Admin</button>}
+    @if(signedIn&&!operator){<button [disabled]="working" (click)="go('inspection')">Scan QR</button>}
+  </footer>
+</main>

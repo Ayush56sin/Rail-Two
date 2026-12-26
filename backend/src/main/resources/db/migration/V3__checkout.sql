@@ -1,0 +1,10 @@
+ALTER TABLE account ADD COLUMN password_hash text;
+ALTER TABLE booking ADD COLUMN total bigint NOT NULL DEFAULT 0 CHECK(total>=0);
+ALTER TABLE booking ADD COLUMN refunded bigint NOT NULL DEFAULT 0 CHECK(refunded BETWEEN 0 AND total);
+ALTER TABLE leg ADD COLUMN departure timestamptz, ADD COLUMN arrival timestamptz;
+CREATE INDEX booking_history ON booking(owner_id,created_at DESC);
+CREATE INDEX leg_expiry ON leg(booking_id,departure);
+CREATE INDEX booking_payments ON payment(booking_id);
+CREATE INDEX session_device ON login_session(device_id);
+CREATE INDEX passenger_owner ON passenger(owner_id);
+CREATE INDEX held_allocations ON allocation(leg_id) WHERE state='HELD';
