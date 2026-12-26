@@ -15,4 +15,4 @@ Follow the [Windows quick start](LOCO.md#windows-quick-start) to build the app a
 - [Operations](docs/operations.md) covers LOCO Assist, synthetic fraud detection, the security lab and operator dashboard.
 - [Requirements](docs/SRS.md), [architecture](docs/architecture.md), [database](docs/database.md) and [algorithms](docs/algorithms.md) explain the design.
 
-The Spring Boot API lives in `backend/` and the Angular and Capacitor client in `frontend/`. The original Flutter station finder remains at the repository root.
+The Spring Boot API lives in `backend/`. The web app and Android app share one Angular frontend in `frontend/`. Capacitor packages the same web build for Android.
